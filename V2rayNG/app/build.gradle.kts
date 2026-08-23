@@ -10,11 +10,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.v2ray.ang"
+        applicationId = "com.onering.vpn.multicdn"
         minSdk = 24
         targetSdk = 37
-        versionCode = 745
-        versionName = "2.3.5"
+        versionCode = 746
+        versionName = "2.3.5-multicdn"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
