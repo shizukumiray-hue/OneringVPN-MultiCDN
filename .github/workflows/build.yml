@@ -68,13 +68,52 @@ jobs:
         mkdir -p ${{ github.workspace }}/V2rayNG/app/src/main/jniLibs
         cp -r ${{ github.workspace }}/libs/* ${{ github.workspace }}/V2rayNG/app/src/main/jniLibs/
 
-    - name: Download Onering libv2ray
-      uses: robinraju/release-downloader@v1.13
+    # Critical Fix: Build AAR from source instead of downloading pre-built version
+      # Reason: Pre-built v26.8.20-onering AAR (Aug 22) lacks methods added Aug 23:
+      #   - queryAllOutboundTrafficStats() for speed display
+      #   - fetchTlsCertSha256() for certificate fingerprint
+      # Building from source ensures app code and native API are in sync
+      
+    - name: Setup Go for libv2ray build
+      uses: actions/setup-go@v5
       with:
-        repository: 'shizukumiray-hue/AndroidLibXrayLite-Onering'
-        tag: 'v26.8.20-onering'
-        fileName: 'libv2ray.aar'
-        out-file-path: V2rayNG/app/libs/
+        go-version: '1.23'
+        cache: false
+        
+    - name: Build Onering libv2ray from source
+      run: |
+        cd AndroidLibXrayLite
+        
+        # Verify xray-core-onering submodule
+        echo "Checking xray-core-onering integration..."
+        cd ../xray-core-onering
+        git log --oneline -1
+        cd ../AndroidLibXrayLite
+        
+        # Install gomobile
+        echo "Installing gomobile..."
+        go install golang.org/x/mobile/cmd/gomobile@latest
+        gomobile init
+        
+        # Build AAR
+        echo "Building libv2ray.aar from source..."
+        go mod tidy -v
+        gomobile bind -v -androidapi 24 -trimpath -ldflags='-s -w -buildid= -checklinkname=0' ./ || { echo "AAR build failed"; exit 1; }
+        
+        # Verify AAR was built
+        if [ ! -f "libv2ray.aar" ]; then
+          echo "Error: libv2ray.aar not found after build"
+          exit 1
+        fi
+        
+        # Show AAR size
+        ls -lh libv2ray.aar
+        
+        # Copy to app libs
+        mkdir -p ../V2rayNG/app/libs
+        cp libv2ray.aar ../V2rayNG/app/libs/
+        
+        echo "✅ libv2ray.aar built and copied successfully"
 
     - name: Setup Java
       uses: actions/setup-java@v5.7.0
