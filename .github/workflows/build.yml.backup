@@ -1,4 +1,4 @@
-name: Build APK
+name: Build OneringVPN-MultiCDN APK
 
 on:
   workflow_dispatch:
@@ -8,7 +8,10 @@ on:
         type: string
   push:
     branches:
-      - master
+      - main
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -65,13 +68,52 @@ jobs:
         mkdir -p ${{ github.workspace }}/V2rayNG/app/src/main/jniLibs
         cp -r ${{ github.workspace }}/libs/* ${{ github.workspace }}/V2rayNG/app/src/main/jniLibs/
 
-    - name: Download Onering libv2ray
-      uses: robinraju/release-downloader@v1.13
+    # Critical Fix: Build AAR from source instead of downloading pre-built version
+      # Reason: Pre-built v26.8.20-onering AAR (Aug 22) lacks methods added Aug 23:
+      #   - queryAllOutboundTrafficStats() for speed display
+      #   - fetchTlsCertSha256() for certificate fingerprint
+      # Building from source ensures app code and native API are in sync
+      
+    - name: Setup Go for libv2ray build
+      uses: actions/setup-go@v5
       with:
-        repository: 'shizukumiray-hue/AndroidLibXrayLite-Onering'
-        tag: 'v26.8.20-onering'
-        fileName: 'libv2ray.aar'
-        out-file-path: V2rayNG/app/libs/
+        go-version: '1.23'
+        cache: false
+        
+    - name: Build Onering libv2ray from source
+      run: |
+        cd AndroidLibXrayLite
+        
+        # Verify xray-core-onering submodule
+        echo "Checking xray-core-onering integration..."
+        cd ../xray-core-onering
+        git log --oneline -1
+        cd ../AndroidLibXrayLite
+        
+        # Install gomobile
+        echo "Installing gomobile..."
+        go install golang.org/x/mobile/cmd/gomobile@latest
+        gomobile init
+        
+        # Build AAR
+        echo "Building libv2ray.aar from source..."
+        go mod tidy -v
+        gomobile bind -v -androidapi 24 -trimpath -ldflags='-s -w -buildid= -checklinkname=0' ./ || { echo "AAR build failed"; exit 1; }
+        
+        # Verify AAR was built
+        if [ ! -f "libv2ray.aar" ]; then
+          echo "Error: libv2ray.aar not found after build"
+          exit 1
+        fi
+        
+        # Show AAR size
+        ls -lh libv2ray.aar
+        
+        # Copy to app libs
+        mkdir -p ../V2rayNG/app/libs
+        cp libv2ray.aar ../V2rayNG/app/libs/
+        
+        echo "✅ libv2ray.aar built and copied successfully"
 
     - name: Setup Java
       uses: actions/setup-java@v5.7.0
@@ -86,50 +128,106 @@ jobs:
         fileName: "android_keystore.jks"
         encodedString: ${{ secrets.APP_KEYSTORE_BASE64 }}
 
+    - name: Download Geo Files
+      run: |
+        echo "Downloading geo files (geoip.dat, geosite.dat, geoip-only-cn-private.dat)..."
+        cd ${{ github.workspace }}/V2rayNG/app/src/main/assets
+        
+        # Download geoip.dat with fallback
+        curl -L -o geoip.dat "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat" || \
+        curl -L -o geoip.dat "https://cdn.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geoip.dat"
+        
+        # Download geosite.dat with fallback
+        curl -L -o geosite.dat "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat" || \
+        curl -L -o geosite.dat "https://cdn.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geosite.dat"
+        
+        # Download geoip-only-cn-private.dat with fallback
+        curl -L -o geoip-only-cn-private.dat "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/geoip-only-cn-private.dat" || \
+        curl -L -o geoip-only-cn-private.dat "https://cdn.jsdelivr.net/gh/Loyalsoldier/geoip@release/geoip-only-cn-private.dat"
+        
+        ls -lh geoip.dat geosite.dat geoip-only-cn-private.dat
+        echo "All geo files downloaded successfully"
+
     - name: Build APK (All Architectures)
       run: |
         cd ${{ github.workspace }}/V2rayNG
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         echo "" >> gradle.properties
-        # Build all 5 variants: arm64-v8a, armeabi-v7a, x86_64, x86, universal
+        # Build all 5 variants with complete native libraries
         chmod 755 gradlew
-        ./gradlew licenseFdroidReleaseReport
         ./gradlew assembleRelease -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
+    
+    - name: Rename APKs
+      run: |
+        cd ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release
+        for apk in *.apk; do
+          if [ -f "$apk" ]; then
+            new_name=$(echo "$apk" | sed 's/app-/OneringVPN-MultiCDN_v2.3.5-multicdn_/')
+            mv "$apk" "$new_name"
+            echo "Renamed: $apk -> $new_name"
+          fi
+        done
+        ls -lh *.apk
+
+    - name: Generate Build Summary
+      if: success()
+      run: |
+        cd ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release
+        echo "## Build Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### OneringVPN-MultiCDN v2.3.5-multicdn" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Features:**" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Multi-CDN Support (JSON + SNI format)" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ SNI-based Multi-CDN parser" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ DPI Evasion Phase 2" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Bug fixes (speed display, certificate fetch)" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Built APKs:**" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "| Architecture | Size |" >> $GITHUB_STEP_SUMMARY
+        echo "|--------------|------|" >> $GITHUB_STEP_SUMMARY
+        for apk in *.apk; do
+          if [ -f "$apk" ]; then
+            size=$(du -h "$apk" | cut -f1)
+            echo "| $apk | $size |" >> $GITHUB_STEP_SUMMARY
+          fi
+        done
     
     - name: Upload arm64-v8a APK
       uses: actions/upload-artifact@v7
       if: ${{  success() }}
       with:
         name: arm64-v8a
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/*/release/*arm64-v8a*.apk
+        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release/*arm64-v8a*.apk
 
     - name: Upload armeabi-v7a APK
       uses: actions/upload-artifact@v7
       if: ${{  success() }}
       with:
         name: armeabi-v7a
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/*/release/*armeabi-v7a*.apk
+        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release/*armeabi-v7a*.apk
 
     - name: Upload x86_64 APK
       uses: actions/upload-artifact@v7
       if: ${{  success() }}
       with:
         name: x86_64
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/*/release/*x86_64*.apk
+        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release/*x86_64*.apk
 
     - name: Upload x86 APK
       uses: actions/upload-artifact@v7
       if: ${{  success() }}
       with:
         name: x86
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/*/release/*x86*.apk
+        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release/*x86*.apk
 
     - name: Upload universal APK
       uses: actions/upload-artifact@v7
       if: ${{  success() }}
       with:
         name: universal
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/*/release/*universal*.apk
+        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release/*universal*.apk
 
   sign-and-release:
     needs: build
