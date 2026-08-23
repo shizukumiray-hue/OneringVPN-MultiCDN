@@ -1,6 +1,10 @@
 [submodule "AndroidLibXrayLite"]
 	path = AndroidLibXrayLite
-	url = https://github.com/2dust/AndroidLibXrayLite
+	url = https://github.com/shizukumiray-hue/AndroidLibXrayLite-Onering.git
 [submodule "hev-socks5-tunnel"]
 	path = hev-socks5-tunnel
 	url = https://github.com/heiher/hev-socks5-tunnel
+[submodule "xray-core-onering"]
+	path = xray-core-onering
+	url = https://github.com/shizukumiray-hue/xray-core-onering.git
+	branch = main
