@@ -1,4 +1,4 @@
-name: Build APK
+name: Build OneringVPN-MultiCDN APK
 
 on:
   workflow_dispatch:
@@ -8,7 +8,10 @@ on:
         type: string
   push:
     branches:
-      - master
+      - main
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -114,6 +117,43 @@ jobs:
         # Build all 5 variants with complete native libraries
         chmod 755 gradlew
         ./gradlew assembleRelease -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
+    
+    - name: Rename APKs
+      run: |
+        cd ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release
+        for apk in *.apk; do
+          if [ -f "$apk" ]; then
+            new_name=$(echo "$apk" | sed 's/app-/OneringVPN-MultiCDN_v2.3.5-multicdn_/')
+            mv "$apk" "$new_name"
+            echo "Renamed: $apk -> $new_name"
+          fi
+        done
+        ls -lh *.apk
+
+    - name: Generate Build Summary
+      if: success()
+      run: |
+        cd ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release
+        echo "## Build Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### OneringVPN-MultiCDN v2.3.5-multicdn" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Features:**" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Multi-CDN Support (JSON + SNI format)" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ SNI-based Multi-CDN parser" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ DPI Evasion Phase 2" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Bug fixes (speed display, certificate fetch)" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Built APKs:**" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "| Architecture | Size |" >> $GITHUB_STEP_SUMMARY
+        echo "|--------------|------|" >> $GITHUB_STEP_SUMMARY
+        for apk in *.apk; do
+          if [ -f "$apk" ]; then
+            size=$(du -h "$apk" | cut -f1)
+            echo "| $apk | $size |" >> $GITHUB_STEP_SUMMARY
+          fi
+        done
     
     - name: Upload arm64-v8a APK
       uses: actions/upload-artifact@v7
