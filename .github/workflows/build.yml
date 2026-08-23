@@ -116,7 +116,7 @@ jobs:
         echo "✅ libv2ray.aar built and copied successfully"
 
     - name: Setup Java
-      uses: actions/setup-java@v5.7.0
+      uses: actions/setup-java@v5
       with:
         distribution: 'temurin'
         java-version: '21'
