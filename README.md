@@ -1,90 +1,402 @@
-# v2rayNG
+# OneringVPN-MultiCDN
 
-A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-core) and [v2fly core](https://github.com/v2fly/v2ray-core)
+**OneringVPN with Multi-CDN Support, SNI-based Configuration, and DPI Evasion**
 
-[![API](https://img.shields.io/badge/API-24%2B-yellow.svg?style=flat)](https://developer.android.com/about/versions/lollipop)
-[![Kotlin Version](https://img.shields.io/badge/Kotlin-2.4.0-blue.svg)](https://kotlinlang.org)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/2dust/v2rayNG)](https://github.com/2dust/v2rayNG/commits/master)
-[![CodeFactor](https://www.codefactor.io/repository/github/2dust/v2rayng/badge)](https://www.codefactor.io/repository/github/2dust/v2rayng)
-[![GitHub Releases](https://img.shields.io/github/downloads/2dust/v2rayNG/latest/total?logo=github)](https://github.com/2dust/v2rayNG/releases)
-[![Chat on Telegram](https://img.shields.io/badge/Chat%20on-Telegram-brightgreen.svg)](https://t.me/v2rayn)
+An enhanced v2rayNG fork that simplifies Multi-CDN (bug domain) configuration with a new SNI-based format, eliminating the need for JSON editing.
 
----
-
-## Download / 下载
-
-Download the latest release here:
-
-在这里下载最新版本：
-
-[https://github.com/2dust/v2rayNG/releases](https://github.com/2dust/v2rayNG/releases)
-
-> [!TIP]
-> v2rayNG is the mobile version. For the desktop version, please visit the v2rayN \
-> v2rayNG 是手机版，电脑版请访问 v2rayN
->
-> https://github.com/2dust/v2rayN
+[![Build Status](https://github.com/shizukumiray-hue/OneringVPN-MultiCDN/actions/workflows/build.yml/badge.svg)](https://github.com/shizukumiray-hue/OneringVPN-MultiCDN/actions)
+[![License](https://img.shields.io/github/license/shizukumiray-hue/OneringVPN-MultiCDN)](LICENSE)
+[![Latest Release](https://img.shields.io/github/v/release/shizukumiray-hue/OneringVPN-MultiCDN)](https://github.com/shizukumiray-hue/OneringVPN-MultiCDN/releases)
 
 ---
 
-### Geoip and Geosite
+## 🌟 Key Features
 
-- geoip.dat and geosite.dat files are in `Android/data/com.v2ray.ang/files/assets` (path may differ on some Android device)
-- download feature will get enhanced version in this [repo](https://github.com/Loyalsoldier/v2ray-rules-dat) (note: it needs a working proxy)
-- latest official [domain list](https://github.com/Loyalsoldier/v2ray-rules-dat) and [ip list](https://github.com/Loyalsoldier/geoip) can be imported manually
-- possible to use a third-party dat file in the same folder, like [h2y](https://guide.v2fly.org/routing/sitedata.html#%E5%A4%96%E7%BD%AE%E7%9A%84%E5%9F%9F%E5%90%8D%E6%96%87%E4%BB%B6)
+### 1. **Multi-CDN Support (Phase 0-2)**
+- **JSON Format**: Full-featured Multi-CDN configuration via JSON
+- **SNI Format**: New simplified comma-separated format directly in SNI field
+- Automatic label generation and priority assignment
+- Backward compatible with legacy `onering:host:bug` format
 
-More in our [wiki](https://github.com/2dust/v2rayNG/wiki)
+### 2. **SNI-Based Multi-CDN Configuration** 🚀
+Type Multi-CDN domains directly in the SNI field without editing JSON:
 
-### Geoip 与 Geosite
+```
+onering=zoom.us,cdn2.com,server.com
+```
 
-- geoip.dat 和 geosite.dat 文件位于 `Android/data/com.v2ray.ang/files/assets`（部分设备路径可能不同）
-- 下载功能将获取该 [仓库](https://github.com/Loyalsoldier/v2ray-rules-dat) 中的增强版本（注意：此功能需要一个可用的代理）
-- 最新官方 [域名列表](https://github.com/Loyalsoldier/v2ray-rules-dat) 和 [IP 列表](https://github.com/Loyalsoldier/geoip) 可手动导入
-- 也可在同一文件夹中使用第三方 dat 文件，例如 [h2y](https://guide.v2fly.org/routing/sitedata.html#%E5%A4%96%E7%BD%AE%E7%9A%84%E5%9F%9F%E5%90%8D%E6%96%87%E4%BB%B6)
+Or with explicit labels:
 
-更多内容请见我们的 [wiki](https://github.com/2dust/v2rayNG/wiki)
+```
+onering=zoom.us,ruangguru=ruangguru.com,server.com
+```
+
+**How it works:**
+- First entry after `onering=` becomes the default bug domain
+- Named entries (e.g., `ruangguru=domain.com`) create labeled options
+- Unlabeled entries get auto-generated labels (`cdn2`, `cdn3`, etc.)
+- Auto-assigns priorities: 100, 90, 80, 70...
+
+### 3. **DPI Evasion Phase 2**
+- Fragment TLS ClientHello to bypass Deep Packet Inspection
+- Configurable fragment sizes
+- Works seamlessly with Multi-CDN
+
+### 4. **Bug Fixes**
+- ✅ Fixed speed display (Mbps/Kbps calculation)
+- ✅ Fixed certificate SHA256 fingerprint fetching
+- ✅ UI button alignment issues resolved
+- ✅ All tests passing
 
 ---
 
-## Development guide / 开发指南
+## 📦 Installation
 
-### Note
+### Download Pre-built APKs
 
-- Android project under the V2rayNG folder can be compiled directly in Android Studio, or using the Gradle wrapper. But the v2ray core inside the aar is (probably) outdated.
-- The aar can be compiled from the Golang project [AndroidLibV2rayLite](https://github.com/2dust/AndroidLibV2rayLite) or [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite). For a quick start, read the guides for [Go Mobile](https://github.com/golang/go/wiki/Mobile) and [Makefiles for Go Developers](https://tutorialedge.net/golang/makefiles-for-go-developers/).
-- v2rayNG can run on Android Emulators. For WSA, VPN permission needs to be granted via `appops set [package name] ACTIVATE_VPN allow`.
+Download the latest version from [Releases](https://github.com/shizukumiray-hue/OneringVPN-MultiCDN/releases):
 
-### 提示
+- **arm64-v8a** (64-bit ARM) - Recommended for modern devices
+- **armeabi-v7a** (32-bit ARM) - For older devices
+- **x86_64** (64-bit Intel/AMD) - For emulators/tablets
+- **x86** (32-bit Intel/AMD) - Legacy support
+- **universal** - Works on all architectures (larger file)
 
-- V2rayNG 文件夹下的 Android 项目可直接在 Android Studio 中编译，或使用 Gradle wrapper 编译。但 aar 内置的 v2ray core（可能）已过时。
-- aar 可由 Golang 项目 [AndroidLibV2rayLite](https://github.com/2dust/AndroidLibV2rayLite) 或 [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite) 编译而成。快速入门可参考 [Go Mobile](https://github.com/golang/go/wiki/Mobile) 指南和 [Makefiles for Go Developers](https://tutorialedge.net/golang/makefiles-for-go-developers/)。
-- v2rayNG 可在 Android 模拟器上运行。对于 WSA，需要通过 `appops set [package name] ACTIVATE_VPN allow` 授予 VPN 权限。
+### Build from Source
+
+```bash
+git clone --recurse-submodules https://github.com/shizukumiray-hue/OneringVPN-MultiCDN.git
+cd OneringVPN-MultiCDN
+./gradlew assembleRelease
+```
+
+APKs will be in `V2rayNG/app/build/outputs/apk/`
 
 ---
 
+## 🚀 Quick Start
 
-## GPG Verification / GPG 签名校验
+### Using SNI Multi-CDN Format
 
-Release files are signed with GPG to verify authenticity and integrity, helping prevent mirror, ISP, or CDN hijacking.
+1. **Open Server Configuration** in v2rayNG
+2. **Go to TLS Settings** → Find the **SNI** field
+3. **Enter Multi-CDN domains:**
 
-发布文件已使用 GPG 签名，可用于校验文件真实性与完整性，预防镜像站、运营商或 CDN 劫持。
+   ```
+   onering=zoom.us,ruangguru=ruangguru.com,server.example.com
+   ```
 
-### Fingerprint / 公钥指纹
+4. **Save** and **Connect**
 
-```text
-7694 5E9F 3E9A 168F 8070 F195 805D 661C
-134D FAF6 8903 C199 463C 31E5 AE90 3AE0
+That's it! No JSON editing required.
+
+### Configuration Examples
+
+#### Example 1: Simple Multi-CDN
+```
+onering=zoom.us,cdn2.cloudflare.com,cdn3.akamai.net
+```
+- `zoom.us` → Default bug domain
+- `cdn2.cloudflare.com` → Auto-labeled as "cdn2"
+- `cdn3.akamai.net` → Auto-labeled as "cdn3"
+
+#### Example 2: Named CDNs
+```
+onering=zoom.us,ruangguru=ruangguru.com,tokopedia=tokopedia.com,server.com
+```
+- `zoom.us` → Default (priority 100)
+- `ruangguru.com` → Labeled "Ruangguru" (priority 90)
+- `tokopedia.com` → Labeled "Tokopedia" (priority 80)
+- `server.com` → Auto-labeled "cdn4" (priority 70)
+
+#### Example 3: Legacy Format (Still Supported)
+```
+onering:zoom.us:bug.example.com
 ```
 
 ---
 
-## Community / 社区
+## 📖 User Guide
 
-Telegram Group / Telegram 群组：
+### What is Multi-CDN?
 
-[https://t.me/v2rayN](https://t.me/v2rayN)
+Multi-CDN (also called "bug domains") allows your VPN to appear as trusted traffic (like Zoom, Ruangguru, etc.) to bypass ISP throttling and censorship.
 
-Telegram Channel / Telegram 频道：
+### How SNI Format Works
 
-[https://t.me/github_2dust](https://t.me/github_2dust)
+**Syntax:**
+```
+onering=<default_domain>[,<label>=<domain>|<domain>...]
+```
+
+**Rules:**
+1. Must start with `onering=`
+2. First domain after `=` is always the default bug domain
+3. Use `label=domain` for named entries
+4. Unlabeled entries get auto-generated labels
+5. Priorities auto-assigned (100, 90, 80...)
+
+**Auto-Generated Labels:**
+- First entry: `onering` (default)
+- Subsequent unlabeled: `cdn2`, `cdn3`, `cdn4`, etc.
+
+### Recommended Bug Domains
+
+Popular working domains (as of 2024):
+- `zoom.us` - Zoom video conferencing
+- `meet.google.com` - Google Meet
+- `teams.microsoft.com` - Microsoft Teams
+- `ruangguru.com` - Education platform (Indonesia)
+- `tokopedia.com` - E-commerce (Indonesia)
+- `cloudflare.com` - CDN provider
+- `akamai.net` - CDN provider
+
+⚠️ **Note:** Effectiveness varies by region and ISP.
+
+---
+
+## 🔧 Advanced Configuration
+
+### JSON Format (Legacy)
+
+For advanced users, JSON format is still fully supported:
+
+```json
+{
+  "multicdn": {
+    "enabled": true,
+    "domains": [
+      {
+        "label": "Zoom",
+        "host": "zoom.us",
+        "priority": 100
+      },
+      {
+        "label": "Ruangguru",
+        "host": "ruangguru.com",
+        "priority": 90
+      }
+    ]
+  }
+}
+```
+
+### DPI Evasion Settings
+
+Enable in Settings → Advanced:
+- **Fragment Size**: 100-500 bytes (default: 100)
+- **Fragment Delay**: 0-100ms (default: 0)
+
+---
+
+## 🏗️ Architecture
+
+### Components
+
+1. **v2rayNG Base** - Android VPN client UI
+2. **AndroidLibXrayLite** - Xray-core wrapper for Android
+3. **xray-core-onering** - Custom Xray-core with Multi-CDN + SNI parser
+4. **hev-socks5-tunnel** - SOCKS5 tunnel implementation
+
+### Submodules
+
+```
+OneringVPN-MultiCDN/
+├── V2rayNG/                    # Android app source
+├── AndroidLibXrayLite/         # Xray-core Android library
+│   └── (uses xray-core-onering)
+├── hev-socks5-tunnel/          # SOCKS5 tunnel
+└── docs/                       # Documentation
+```
+
+### SNI Parser Location
+
+**File:** `xray-core-onering/common/onering/onering.go`
+
+**Function:** `ParseMultiCDNFromSNI(sni string) (*MultiCDNConfig, error)`
+
+**Tests:** `xray-core-onering/common/onering/onering_test.go` (13 test cases)
+
+---
+
+## 🧪 Testing
+
+### Run Tests
+
+```bash
+# Xray-core tests (SNI parser)
+cd xray-core-onering/common/onering
+go test -v
+
+# Android tests
+cd V2rayNG
+./gradlew test
+```
+
+### Test Coverage
+
+- ✅ 13 SNI parser tests (all passing)
+- ✅ Multi-CDN format validation
+- ✅ Label generation
+- ✅ Priority assignment
+- ✅ Backward compatibility
+
+---
+
+## 📊 Differences from Standard v2rayNG
+
+| Feature | v2rayNG | OneringVPN-MultiCDN |
+|---------|---------|---------------------|
+| Multi-CDN Support | ❌ No | ✅ Yes (JSON + SNI) |
+| SNI-based Config | ❌ No | ✅ Yes |
+| DPI Evasion | ❌ No | ✅ Yes (Phase 2) |
+| Speed Display Fix | ❌ Buggy | ✅ Fixed |
+| Cert Fetch Fix | ❌ Buggy | ✅ Fixed |
+| Xray-core Version | Upstream | Custom (onering) |
+
+---
+
+## 🛠️ Build Instructions
+
+### Prerequisites
+
+- Android Studio Arctic Fox or later
+- JDK 17 or later
+- Android SDK (API 21+)
+- NDK r21e or later
+- Go 1.21+ (for building Xray-core)
+
+### Build Steps
+
+1. **Clone Repository:**
+   ```bash
+   git clone --recurse-submodules https://github.com/shizukumiray-hue/OneringVPN-MultiCDN.git
+   cd OneringVPN-MultiCDN
+   ```
+
+2. **Build Xray-core AAR:**
+   ```bash
+   cd AndroidLibXrayLite
+   ./build_aar.sh
+   ```
+
+3. **Build APK:**
+   ```bash
+   cd ../V2rayNG
+   ./gradlew assembleRelease
+   ```
+
+4. **Sign APK (Optional):**
+   ```bash
+   jarsigner -keystore your-keystore.jks \
+     -storepass your-password \
+     app/build/outputs/apk/release/app-release-unsigned.apk \
+     your-key-alias
+   ```
+
+### GitHub Actions
+
+Automated builds run on:
+- Push to `main` branch
+- Pull requests
+- Manual workflow dispatch
+
+Artifacts: 5 APK variants (arm64-v8a, armeabi-v7a, x86_64, x86, universal)
+
+---
+
+## 🤝 Contributing
+
+Contributions welcome! Please:
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/amazing-feature`
+3. Commit changes: `git commit -m 'Add amazing feature'`
+4. Push to branch: `git push origin feature/amazing-feature`
+5. Open a Pull Request
+
+### Development Guidelines
+
+- Follow existing code style
+- Add tests for new features
+- Update documentation
+- Keep commits atomic and well-described
+
+---
+
+## 📜 License
+
+This project is licensed under the **GPL-3.0 License** - see [LICENSE](LICENSE) file.
+
+### Third-Party Licenses
+
+- [v2rayNG](https://github.com/2dust/v2rayNG) - GPL-3.0
+- [Xray-core](https://github.com/XTLS/Xray-core) - MPL-2.0
+- [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) - MIT
+
+---
+
+## 🙏 Credits
+
+- **Original v2rayNG:** [2dust/v2rayNG](https://github.com/2dust/v2rayNG)
+- **Xray-core:** [XTLS/Xray-core](https://github.com/XTLS/Xray-core)
+- **Multi-CDN Concept:** Onering project
+- **SNI Parser Implementation:** OneringVPN Team
+
+---
+
+## 📞 Support
+
+- **Issues:** [GitHub Issues](https://github.com/shizukumiray-hue/OneringVPN-MultiCDN/issues)
+- **Discussions:** [GitHub Discussions](https://github.com/shizukumiray-hue/OneringVPN-MultiCDN/discussions)
+- **Telegram:** Coming soon
+
+---
+
+## ⚠️ Disclaimer
+
+This software is provided for educational and research purposes. Users are responsible for complying with local laws and regulations. The developers assume no liability for misuse.
+
+---
+
+## 🗺️ Roadmap
+
+- [x] Multi-CDN Phase 0-2 (JSON format)
+- [x] SNI-based Multi-CDN parser
+- [x] DPI Evasion Phase 2
+- [x] Bug fixes (speed, certificate)
+- [ ] Multi-CDN Phase 3 (Dynamic CDN selection)
+- [ ] UI for Multi-CDN management
+- [ ] CDN performance testing
+- [ ] Auto-update bug domain list
+- [ ] WebView-based browser dialer improvements
+
+---
+
+## 📈 Version History
+
+### v2.3.5 (2026-08-23)
+- ✨ **New:** SNI-based Multi-CDN parser
+- ✨ **New:** Simplified comma-separated format
+- 🐛 **Fixed:** Speed display calculation
+- 🐛 **Fixed:** Certificate SHA256 fetching
+- 🐛 **Fixed:** UI button alignment
+- ⚡ **Improved:** Backward compatibility with old formats
+- 🧪 **Tests:** 13 new tests for SNI parser
+
+### v2.3.4 (Previous)
+- Multi-CDN JSON format support
+- DPI Evasion Phase 1-2
+- Bug domain configuration
+
+---
+
+## 🌐 Related Projects
+
+- [v2rayNG](https://github.com/2dust/v2rayNG) - Original Android client
+- [xray-core-onering](https://github.com/shizukumiray-hue/xray-core-onering) - Custom Xray-core with Multi-CDN
+- [AndroidLibXrayLite](https://github.com/shizukumiray-hue/AndroidLibXrayLite-Onering) - Xray-core Android wrapper
+
+---
+
+**Made with ❤️ by OneringVPN Team**
