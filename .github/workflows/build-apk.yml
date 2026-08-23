@@ -30,11 +30,11 @@ jobs:
       - name: Build APK
         run: |
           cd V2rayNG
-          ./gradlew assemblePlaystoreRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon
       
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: v2rayNG-Onering-APKs
-          path: V2rayNG/app/build/outputs/apk/playstore/release/*.apk
+          path: V2rayNG/app/build/outputs/apk/release/*.apk
           retention-days: 7
