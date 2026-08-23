@@ -7,12 +7,12 @@ plugins {
 
 android {
     namespace = "com.v2ray.ang"
-    compileSdk = 37
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.onering.vpn.multicdn"
         minSdk = 24
-        targetSdk = 37
+        targetSdk = 35
         versionCode = 746
         versionName = "2.3.5-multicdn"
 
