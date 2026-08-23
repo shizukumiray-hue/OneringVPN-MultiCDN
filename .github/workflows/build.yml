@@ -1,3 +1,8 @@
+# ⚠️ This workflow builds UNSIGNED APKs for local signing
+# APKs are not signed in CI - user will sign locally with their keystore
+# This avoids storing keystore credentials in GitHub secrets
+# After build, sign locally with: apksigner sign --ks keystore.jks app.apk
+
 name: Build OneringVPN-MultiCDN APK
 
 on:
@@ -121,12 +126,13 @@ jobs:
         distribution: 'temurin'
         java-version: '21'
 
-    - name: Decode Keystore
-      uses: timheuer/base64-to-file@v2.0.0
-      id: android_keystore
-      with:
-        fileName: "android_keystore.jks"
-        encodedString: ${{ secrets.APP_KEYSTORE_BASE64 }}
+    # DISABLED: Keystore decoding - APKs will be unsigned for local signing
+    # - name: Decode Keystore
+    #   uses: timheuer/base64-to-file@v2.0.0
+    #   id: android_keystore
+    #   with:
+    #     fileName: "android_keystore.jks"
+    #     encodedString: ${{ secrets.APP_KEYSTORE_BASE64 }}
 
     - name: Download Geo Files
       run: |
@@ -148,14 +154,14 @@ jobs:
         ls -lh geoip.dat geosite.dat geoip-only-cn-private.dat
         echo "All geo files downloaded successfully"
 
-    - name: Build APK (All Architectures)
+    - name: Build APK (All Architectures - UNSIGNED)
       run: |
         cd ${{ github.workspace }}/V2rayNG
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         echo "" >> gradle.properties
-        # Build all 5 variants with complete native libraries
+        # Build all 5 variants with complete native libraries (unsigned - will sign locally)
         chmod 755 gradlew
-        ./gradlew assembleRelease -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
+        ./gradlew assembleRelease --no-daemon
     
     - name: Rename APKs
       run: |
@@ -194,39 +200,39 @@ jobs:
           fi
         done
     
-    - name: Upload arm64-v8a APK
+    - name: Upload arm64-v8a APK (unsigned)
       uses: actions/upload-artifact@v7
       if: ${{  success() }}
       with:
-        name: arm64-v8a
+        name: arm64-v8a-unsigned
         path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release/*arm64-v8a*.apk
 
-    - name: Upload armeabi-v7a APK
+    - name: Upload armeabi-v7a APK (unsigned)
       uses: actions/upload-artifact@v7
       if: ${{  success() }}
       with:
-        name: armeabi-v7a
+        name: armeabi-v7a-unsigned
         path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release/*armeabi-v7a*.apk
 
-    - name: Upload x86_64 APK
+    - name: Upload x86_64 APK (unsigned)
       uses: actions/upload-artifact@v7
       if: ${{  success() }}
       with:
-        name: x86_64
+        name: x86_64-unsigned
         path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release/*x86_64*.apk
 
-    - name: Upload x86 APK
+    - name: Upload x86 APK (unsigned)
       uses: actions/upload-artifact@v7
       if: ${{  success() }}
       with:
-        name: x86
+        name: x86-unsigned
         path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release/*x86*.apk
 
-    - name: Upload universal APK
+    - name: Upload universal APK (unsigned)
       uses: actions/upload-artifact@v7
       if: ${{  success() }}
       with:
-        name: universal
+        name: universal-unsigned
         path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/release/*universal*.apk
 
   sign-and-release:
